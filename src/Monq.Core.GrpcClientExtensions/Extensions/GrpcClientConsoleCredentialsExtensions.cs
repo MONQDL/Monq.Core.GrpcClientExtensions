@@ -8,11 +8,11 @@ namespace Microsoft.Extensions.DependencyInjection;
 static class GrpcClientConsoleCredentialsExtensions
 {
     /// <summary>
-    /// Forwards the incoming <c>Authorization</c> header; when there is no HTTP context, obtains
-    /// a token through <see cref="RestHttpClient"/> (the static authentication endpoint must be
-    /// configured on the host).
+    /// Forwards incoming authorization with a system token fallback, or always obtains a system
+    /// token when <paramref name="alwaysUseSystemToken"/> is true.
     /// </summary>
-    public static IHttpClientBuilder AddConsoleCallCredentials(this IHttpClientBuilder builder) =>
+    public static IHttpClientBuilder AddConsoleCallCredentials(this IHttpClientBuilder builder,
+        bool alwaysUseSystemToken = false) =>
         builder
             .ConfigureChannel(channelOptions =>
                 channelOptions.UnsafeUseInsecureChannelCallCredentials = true)
@@ -20,7 +20,7 @@ static class GrpcClientConsoleCredentialsExtensions
             {
                 var httpContextAccessor = provider.GetService<IHttpContextAccessor>();
 
-                if (httpContextAccessor?.HttpContext?.Request.Headers
+                if (!alwaysUseSystemToken && httpContextAccessor?.HttpContext?.Request.Headers
                         .TryGetValue(nameof(HttpRequestHeader.Authorization), out var token) == true
                     && !string.IsNullOrEmpty(token))
                 {
@@ -31,9 +31,16 @@ static class GrpcClientConsoleCredentialsExtensions
                 var restHttpClient = provider.GetService<RestHttpClient>();
 
                 if (restHttpClient is null)
+                {
+                    if (alwaysUseSystemToken)
+                        throw new InvalidOperationException("The system token provider is not registered.");
                     return;
+                }
 
                 var tokenResponse = await restHttpClient.GetAccessToken(false);
+
+                if (alwaysUseSystemToken && string.IsNullOrEmpty(tokenResponse?.AccessToken))
+                    throw new InvalidOperationException("Failed to obtain a system token for the gRPC request.");
 
                 if (tokenResponse is null)
                     return;

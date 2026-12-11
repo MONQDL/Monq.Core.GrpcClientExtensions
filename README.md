@@ -64,6 +64,19 @@ builder.Services.AddGrpcPreConfiguredConsoleClient<SampleService.SampleServiceCl
     "sample-api-service");
 ```
 
+For internal endpoints that require a system token even during an authenticated HTTP request,
+disable incoming authorization forwarding for that console client:
+
+```csharp
+builder.Services.AddGrpcPreConfiguredConsoleClient<SampleService.SampleServiceClient>(
+    "sample-api-service",
+    options: new GrpcClientOptions { AlwaysUseSystemToken = true });
+```
+
+The system token is obtained through `RestHttpClient` using the host's static authentication
+configuration. If the token cannot be obtained, the call fails. Userspace and culture header
+propagation remain enabled. The option defaults to `false` and only affects console clients.
+
 ## Service discovery options
 
 ```csharp

@@ -10,6 +10,14 @@ namespace Monq.Core.GrpcClientExtensions;
 public sealed class GrpcClientOptions
 {
     /// <summary>
+    /// Always obtains a system token through RestHttpClient for a console client,
+    /// ignoring the incoming Authorization header. Has no effect on interactive clients.
+    /// A missing system token causes the call to fail instead of sending an unauthenticated request.
+    /// </summary>
+    /// <value>False by default, preserving incoming authorization forwarding with a system token fallback.</value>
+    public bool AlwaysUseSystemToken { get; set; }
+
+    /// <summary>
     /// A delegate that is used to configure a <see cref="GrpcClientFactoryOptions"/>.
     /// </summary>
     public Action<GrpcClientFactoryOptions>? ClientOptionsAction { get; set; }

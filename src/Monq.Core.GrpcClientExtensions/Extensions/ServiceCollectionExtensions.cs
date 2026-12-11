@@ -122,7 +122,8 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Adds a console/background gRPC client whose address is resolved by application name on the
     /// first client creation. The client forwards the incoming <c>Authorization</c> header and
-    /// falls back to a static token via <see cref="RestHttpClient"/> when there is no HTTP context.
+    /// falls back to a static token via <see cref="RestHttpClient"/> when authorization is absent.
+    /// Set <see cref="GrpcClientOptions.AlwaysUseSystemToken"/> to always use that system token.
     /// </summary>
     public static IHttpClientBuilder AddGrpcPreConfiguredConsoleClient<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TClient>(
@@ -300,7 +301,7 @@ public static class ServiceCollectionExtensions
         // Interactive clients forward the incoming Authorization header; console clients forward
         // it with a static token fallback.
         if (consoleClient)
-            builder = builder.AddConsoleCallCredentials();
+            builder = builder.AddConsoleCallCredentials(options?.AlwaysUseSystemToken == true);
         else
             builder = builder.AddCallCredentials(static (_, metadata, provider) =>
             {
